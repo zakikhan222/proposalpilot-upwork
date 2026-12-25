@@ -1,0 +1,233 @@
+{
+  "name": "ProposalPilot For Upwork Using By n8n",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Set Up Gmail Newsletter for Subscribers",
+        "formDescription": "I need help setting up a newsletter system for paying subscribers using Gmail. The work includes organizing the subscriber list, creating a consistent sending process, and ensuring messages are delivered reliably. I’m looking for someone who can recommend the best approach, set up the workflow, and help keep the newsletter running smoothly for ongoing communication with subscribers.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Job Title"
+            },
+            {
+              "fieldLabel": "Job Description",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a373b973-1890-411d-8131-bc3bd5392b96",
+      "name": "On form submission",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3428ce21-11b6-4ffb-9af1-9a45d3fa358c",
+              "name": "name",
+              "value": "Zaki Khan",
+              "type": "string"
+            },
+            {
+              "id": "a4e75a38-4cbe-4367-bd23-77105d49fdb1",
+              "name": "skills",
+              "value": "n8n, AI agents",
+              "type": "string"
+            },
+            {
+              "id": "ebc8b738-e792-4825-bbfa-8f7073a3c8f2",
+              "name": "projects",
+              "value": "Job search automation",
+              "type": "string"
+            },
+            {
+              "id": "d086f3e7-695c-4e69-9239-58738b83aa9c",
+              "name": "rate",
+              "value": "$15/hour ",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e40b1e13-8ddd-4c39-97c9-ab076fc9f707",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a short Upwork proposal (120-180 words) using only the details below. Start with the client's problem, add one relevant project, end with one question. No fake claims.\n\nJob Title: {{ $json['Job Title'] }}\nJob Description: {{ $json['Job Description'] }}\nMy Name: {{ $json.name }}\nSkills: {{ $json.skills }}\nProjects: {{ $json.projects }}\nRate: {{ $json.rate }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        0
+
+      ],
+      "id": "b36b52be-9ad6-4516-89f4-a6bc4023fcc7",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        448,
+        208
+      ],
+      "id": "bc771f86-b322-4530-93e3-a68cc3d00f03",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "ao2I1zC26nQCnc7J",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": "default",
+        "title": "=Proposal - {{ $('On form submission').item.json['Job Title'] }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "d136a44f-d246-405b-9d50-9eea006249ae",
+      "name": "Create a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "yOxedtnzsWdrTIRY",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $('Create a document').first().json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $('Basic LLM Chain').first().json.text }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "58afd281-a69f-49aa-9393-c5258995a324",
+      "name": "Update a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "yOxedtnzsWdrTIRY",
+          "name": "Google Docs account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a document": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1b945662-812b-4fda-a391-8a49d722d6cc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a226036dc32aabe64b13f32f0c4574aab36d54a3a37e5cdecba77de1ae30e3bb"
+  },
+  "nodeGroups": [],
+  "id": "XCwBmPwHPPlySw19",
+  "tags": []
+}
